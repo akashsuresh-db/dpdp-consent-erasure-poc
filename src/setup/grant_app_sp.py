@@ -45,7 +45,7 @@ if WH:
 # ---- Jobs CAN_MANAGE_RUN (looked up by name) ----
 for j in w.jobs.list():
     name = j.settings.name or ""
-    if "dpdp_downstream_usage" in name or "dpdp_erasure_pipeline" in name:
+    if "downstream_usage" in name or "erasure_pipeline" in name:
         w.api_client.do("PATCH", f"/api/2.0/permissions/jobs/{j.job_id}",
                         body={"access_control_list": [{"service_principal_name": SP, "permission_level": "CAN_MANAGE_RUN"}]})
         print("OK: job CAN_MANAGE_RUN", name, j.job_id)
