@@ -9,6 +9,8 @@ command:
   - "8000"
 
 env:
+  - name: UC_CATALOG
+    value: "omnigent_mdm_catalog"
   - name: LAKEBASE_INSTANCE
     value: "mdm-ops"
   - name: PGHOST

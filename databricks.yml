@@ -14,8 +14,43 @@ targets:
     workspace:
       host: https://fevm-omnigent-mdm.cloud.databricks.com
 
+variables:
+  catalog:
+    description: Existing UC catalog to create the dpdp_* schemas under
+    default: omnigent_mdm_catalog
+
 resources:
   jobs:
+    dpdp_setup:
+      name: dpdp_setup
+      tasks:
+        - task_key: setup_uc
+          notebook_task:
+            notebook_path: ./src/setup/setup_uc.py
+            base_parameters:
+              catalog: ${var.catalog}
+
+    dpdp_generate_sample_data:
+      name: dpdp_generate_sample_data
+      tasks:
+        - task_key: generate
+          notebook_task:
+            notebook_path: ./src/jobs/generate_sample_data.py
+            base_parameters:
+              catalog: ${var.catalog}
+              num_employees: "8"
+
+    dpdp_grant_app_sp:
+      name: dpdp_grant_app_sp
+      tasks:
+        - task_key: grant
+          notebook_task:
+            notebook_path: ./src/setup/grant_app_sp.py
+            base_parameters:
+              catalog: ${var.catalog}
+              app_sp_id: ""
+              warehouse_id: ""
+
     dpdp_downstream_usage:
       name: dpdp_downstream_usage
       tasks:

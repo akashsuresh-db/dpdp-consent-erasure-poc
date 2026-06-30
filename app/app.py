@@ -29,7 +29,7 @@ from databricks.sdk import WorkspaceClient
 # ----------------------------------------------------------------------------
 # Config
 # ----------------------------------------------------------------------------
-CATALOG = "omnigent_mdm_catalog"
+CATALOG = os.environ.get("UC_CATALOG", "omnigent_mdm_catalog")
 INSTANCE = os.environ.get("LAKEBASE_INSTANCE", "mdm-ops")
 WAREHOUSE_ID = os.environ.get("WAREHOUSE_ID", "f80d49755336635e")
 PGHOST = os.environ.get("PGHOST", "ep-small-silence-d2x7xq7a.database.us-east-1.cloud.databricks.com")
