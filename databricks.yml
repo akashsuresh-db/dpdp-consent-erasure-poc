@@ -70,10 +70,13 @@ resources:
         - task_key: grant
           notebook_task:
             notebook_path: ./src/setup/grant_app_sp.py
-            base_parameters:
-              catalog: ${var.catalog}
-              warehouse_id: ${var.warehouse_id}
-              app_sp_id: ""        # pass at run time: --params app_sp_id=<client-id>
+      parameters:                  # job-level params so you can override at run time
+        - name: catalog
+          default: ${var.catalog}
+        - name: warehouse_id
+          default: ${var.warehouse_id}
+        - name: app_sp_id          # pass at run time: --params app_sp_id=<client-id>
+          default: ""
 
     dpdp_downstream_usage:
       name: dpdp_downstream_usage
