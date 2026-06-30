@@ -1,0 +1,51 @@
+bundle:
+  name: dpdp-consent-poc
+
+# Portable prototype: jobs + app bundled together.
+# Lakebase (mdm-ops / db 'dpdp') and the UC schemas (omnigent_mdm_catalog.dpdp_*)
+# are created by the setup SQL in src/setup and are treated as pre-existing here.
+
+targets:
+  dev:
+    mode: development
+    default: true
+    presets:
+      name_prefix: ""        # keep exact resource names (app looks jobs up by name)
+    workspace:
+      host: https://fevm-omnigent-mdm.cloud.databricks.com
+
+resources:
+  jobs:
+    dpdp_downstream_usage:
+      name: dpdp_downstream_usage
+      tasks:
+        - task_key: downstream_usage
+          notebook_task:
+            notebook_path: ./src/jobs/downstream_usage.py
+      parameters:
+        - name: principal_id
+          default: ""
+
+    dpdp_erasure_pipeline:
+      name: dpdp_erasure_pipeline
+      tasks:
+        - task_key: erasure
+          notebook_task:
+            notebook_path: ./src/jobs/erasure_pipeline.py
+      parameters:
+        - name: principal_id
+          default: ""
+        - name: request_id
+          default: ""
+
+  apps:
+    dpdp_consent_poc:
+      name: dpdp-consent-poc
+      description: "DPDP Consent & Erasure prototype (Privacy team POV)"
+      source_code_path: ./app
+      resources:
+        - name: lakebase
+          database:
+            instance_name: mdm-ops
+            database_name: dpdp
+            permission: CAN_CONNECT_AND_CREATE

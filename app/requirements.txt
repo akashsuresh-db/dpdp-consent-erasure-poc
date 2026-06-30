@@ -1,0 +1,5 @@
+fastapi
+uvicorn[standard]
+psycopg[binary,pool]
+databricks-sdk==0.119.0
+pydantic

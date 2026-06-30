@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy &amp; Consent Centre</title>
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="wordmark">Deloitte<span class="dot">.</span></span>
+      <span class="divider"></span>
+      <span class="product">Privacy &amp; Consent Centre</span>
+    </div>
+    <div class="userbox">
+      <div class="who">
+        <span id="user-name">…</span>
+        <span id="user-email" class="email"></span>
+      </div>
+      <span id="role-badge" class="role">…</span>
+    </div>
+  </header>
+
+  <div id="switch" class="switch-bar" style="display:none">
+    <button class="seg active" data-view="consent">My Consent</button>
+    <button class="seg" data-view="admin">DPO Console</button>
+  </div>
+
+  <main>
+    <!-- ============ CONSUMER ============ -->
+    <section id="view-consent" class="view active">
+      <div class="hero">
+        <h1>Your data, your choice<span id="hero-name"></span>.</h1>
+        <p>Choose how Deloitte may use your personal data. Some processing is required to employ you;
+           everything else is optional and you can change it any time. Your choices take effect immediately.</p>
+      </div>
+
+      <div class="card">
+        <h2>Required processing</h2>
+        <p class="muted">Necessary for your employment and legal obligations — cannot be switched off.</p>
+        <div id="consent-mandatory"></div>
+      </div>
+
+      <div class="card">
+        <h2>Optional consents</h2>
+        <p class="muted">You decide. Declining one of these will hide your personal details from that use.</p>
+        <div id="consent-optional"></div>
+        <div class="actions">
+          <button id="save-consent" class="btn-primary">Save my choices</button>
+          <span id="save-msg" class="msg"></span>
+        </div>
+      </div>
+
+      <div class="card erasure-box">
+        <div class="erasure-text">
+          <h2>🛡️ Right to Erasure</h2>
+          <p class="muted">Ask Deloitte to permanently delete all of your personal data (DPDP Act §12).</p>
+        </div>
+        <button id="open-erasure" class="btn-erasure">Request erasure of my data</button>
+      </div>
+    </section>
+
+    <!-- ============ ADMIN / DPO ============ -->
+    <section id="view-admin" class="view">
+      <div class="hero">
+        <h1>DPO Console</h1>
+        <p>Privacy operations — consent enforcement monitor, data-subject requests and alerts.</p>
+      </div>
+
+      <div class="card">
+        <h2>Consent Enforcement Monitor</h2>
+        <p class="muted">What downstream consumers actually see per employee. Email is masked unless the
+           employee consented for that domain (payroll is mandatory processing, always visible).</p>
+        <button id="refresh-monitor" class="btn-ghost">↻ Refresh</button>
+        <table id="monitor">
+          <thead><tr><th>Employee</th><th>Domain</th><th>Email seen downstream</th><th>State</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Alerts</h2>
+        <div id="alerts"></div>
+      </div>
+
+      <div class="card">
+        <h2>Erasure Requests &amp; Approval Workflow</h2>
+        <table id="requests">
+          <thead><tr><th>#</th><th>Employee</th><th>Status</th><th>Requested</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Erasure modal -->
+  <div id="erasure-modal" class="modal-overlay" style="display:none">
+    <div class="modal">
+      <h3>Request Right to Erasure</h3>
+      <p>You are about to ask Deloitte to <strong>permanently erase all of your personal data</strong>
+         under the DPDP Act, 2023 (§12). Here is what happens:</p>
+      <ul>
+        <li>Your records are <strong>deleted from every domain dataset</strong> — marketing, product analytics and payroll.</li>
+        <li>A request is <strong>logged</strong> and the <strong>Data Protection Officer is alerted</strong> for approval.</li>
+        <li>Once approved, the deletion runs automatically and is <strong>irreversible</strong>.</li>
+        <li>Records the law requires us to keep may be retained only where legally permitted.</li>
+      </ul>
+      <p class="muted">Do you want to continue?</p>
+      <div class="modal-actions">
+        <button id="cancel-erasure" class="btn-ghost">Cancel</button>
+        <button id="confirm-erasure" class="btn-erasure">Yes, erase my data</button>
+      </div>
+      <div id="erasure-result" class="msg"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>
