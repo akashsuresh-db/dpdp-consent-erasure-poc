@@ -1,18 +1,22 @@
 bundle:
   name: dpdp-consent-poc
 
-# Portable prototype: jobs + app bundled together.
+# Fully self-contained: `databricks bundle deploy` provisions the Lakebase instance + app + jobs;
+# then `databricks bundle run <job>` brings up the database, UC objects, sample data and grants.
 # Set your environment with bundle variables (see README §7):
-#   databricks bundle deploy -p <profile> --var catalog=<your_catalog> --var lakebase_instance=<your_instance>
-# The deploy target host is taken from your CLI profile (databricks auth login).
+#   databricks bundle deploy -p <profile> --var catalog=<your_catalog> --var lakebase_instance=<name>
+# The deploy target host comes from your CLI profile (databricks auth login).
 
 variables:
   catalog:
     description: Existing UC catalog to create the dpdp_* schemas under
     default: main
   lakebase_instance:
-    description: Lakebase (Postgres) instance name to attach to the app
-    default: your-lakebase-instance
+    description: Lakebase (Postgres) instance the bundle creates and the app uses
+    default: dpdp-lakebase
+  lakebase_capacity:
+    description: Lakebase instance capacity (CU_1 / CU_2 / CU_4 / CU_8)
+    default: CU_1
   warehouse_id:
     description: SQL warehouse ID used by the grant job to set CAN_USE for the app SP
     default: ""
@@ -25,7 +29,22 @@ targets:
       name_prefix: ""        # keep exact resource names (app looks jobs up by name)
 
 resources:
+  database_instances:
+    lakebase:
+      name: ${var.lakebase_instance}
+      capacity: ${var.lakebase_capacity}
+
   jobs:
+    dpdp_lakebase_init:
+      name: dpdp_lakebase_init
+      tasks:
+        - task_key: lakebase_init
+          notebook_task:
+            notebook_path: ./src/setup/lakebase_init.py
+            base_parameters:
+              lakebase_instance: ${var.lakebase_instance}
+              database_name: dpdp
+
     dpdp_setup:
       name: dpdp_setup
       tasks:

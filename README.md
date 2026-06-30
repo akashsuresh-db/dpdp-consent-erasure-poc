@@ -277,11 +277,13 @@ or edit the `default:`):
 | Variable | Used by | Example |
 |---|---|---|
 | `catalog` | all jobs (schemas, tables, masks, pipelines) | `--var catalog=main` |
-| `lakebase_instance` | the app's Lakebase `database` resource | `--var lakebase_instance=my-lakebase` |
+| `lakebase_instance` | the **`database_instances`** resource the bundle **creates**, and the app | `--var lakebase_instance=dpdp-lakebase` |
+| `lakebase_capacity` | size of the created Lakebase instance | `--var lakebase_capacity=CU_1` |
 | `warehouse_id` | `dpdp_grant_app_sp` (warehouse `CAN_USE` grant) | `--var warehouse_id=abc123def456` |
 
 > The **deploy target host is taken from your CLI profile** (`databricks auth login --host … --profile …`),
-> so there's no workspace URL to edit in the repo.
+> so there's no workspace URL to edit in the repo. **The Lakebase instance, its `dpdp` database, the UC
+> objects, sample data and grants are all created by the bundle** — no manual resource creation.
 
 **B. App runtime env** (`app/app.yaml` `env:` — edit these placeholders once to your values):
 
@@ -303,44 +305,34 @@ or edit the `default:`):
 
 ### Prerequisites
 - A **serverless-enabled** Databricks workspace + **Databricks CLI** authenticated to a profile.
-- A **UC catalog** you can create schemas in, a **Lakebase** instance, and a **SQL warehouse**.
-- `psql` (only for the one-time Lakebase database creation in Step 1).
+- A **UC catalog** you can create schemas in, and a **SQL warehouse**.
+- Entitlement to create a **Lakebase** instance (the bundle creates one). *(everything is created by the bundle — no `psql`, no manual resource creation.)*
 
 ### Step 0 — set your values
 Either edit the `default:`s in `databricks.yml` and the `env:` placeholders in `app/app.yaml`, **or** pass
-`--var` on each command (shown below). Set `app/app.yaml` env (table B) to your values before Step 4.
+`--var` on each command (shown below). Set `app/app.yaml` env (table B) to your values before Step 3 (start app).
 
-### Step 1 — create the Lakebase database (one-time)
-```bash
-PROFILE=<DATABRICKS_PROFILE>; INSTANCE=<LAKEBASE_INSTANCE>
-HOST=$(databricks database get-database-instance $INSTANCE -p $PROFILE -o json | jq -r .read_write_dns)
-TOKEN=$(databricks database generate-database-credential -p $PROFILE -o json \
-        --json "{\"instance_names\":[\"$INSTANCE\"]}" | jq -r .token)
-EMAIL=$(databricks current-user me -p $PROFILE -o json | jq -r .userName)
-PGPASSWORD=$TOKEN psql "host=$HOST port=5432 dbname=databricks_postgres user=$EMAIL sslmode=require" \
-  -c "CREATE DATABASE dpdp;"        # the app creates its own tables on first start
-```
-
-### Step 2 — deploy the bundle (jobs + app)
+### Step 1 — deploy the bundle (creates the Lakebase instance, jobs + app)
 ```bash
 databricks bundle deploy -p <DATABRICKS_PROFILE> \
   --var catalog=<your_catalog> --var lakebase_instance=<your_instance> --var warehouse_id=<your_warehouse_id>
 ```
 
-### Step 3 — build the UC objects + sample data
+### Step 2 — initialise Lakebase + UC objects + sample data (all via bundle jobs)
 ```bash
-databricks bundle run dpdp_setup               -p <DATABRICKS_PROFILE> --var catalog=<your_catalog>
+databricks bundle run dpdp_lakebase_init        -p <DATABRICKS_PROFILE> --var lakebase_instance=<your_instance>
+databricks bundle run dpdp_setup                -p <DATABRICKS_PROFILE> --var catalog=<your_catalog>
 databricks bundle run dpdp_generate_sample_data -p <DATABRICKS_PROFILE> --var catalog=<your_catalog>
 ```
 
-### Step 4 — start the app (provisions its service principal)
+### Step 3 — start the app (provisions its service principal)
 ```bash
 databricks bundle run dpdp_consent_poc -p <DATABRICKS_PROFILE> --var lakebase_instance=<your_instance>
 APP_SP=$(databricks apps get dpdp-consent-poc -p <DATABRICKS_PROFILE> -o json | jq -r .service_principal_client_id)
 echo "App SP client id: $APP_SP"
 ```
 
-### Step 5 — grant the app's service principal what it needs
+### Step 4 — grant the app's service principal what it needs
 ```bash
 databricks bundle run dpdp_grant_app_sp -p <DATABRICKS_PROFILE> \
   --var catalog=<your_catalog> --var warehouse_id=<your_warehouse_id> \
@@ -350,7 +342,7 @@ Grants UC `USE`/`SELECT`/`MODIFY` + `EXECUTE` on the mask UDFs, warehouse `CAN_U
 on the two pipelines. (Lakebase access is provisioned by the app's `database` resource; the app owns its own
 Lakebase tables.)
 
-### Step 6 — use it
+### Step 5 — use it
 ```bash
 databricks apps get dpdp-consent-poc -p <DATABRICKS_PROFILE> -o json | jq -r .url   # open in browser (SSO)
 ```
