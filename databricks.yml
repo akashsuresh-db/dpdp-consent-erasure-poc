@@ -2,8 +2,17 @@ bundle:
   name: dpdp-consent-poc
 
 # Portable prototype: jobs + app bundled together.
-# Lakebase (mdm-ops / db 'dpdp') and the UC schemas (omnigent_mdm_catalog.dpdp_*)
-# are created by the setup SQL in src/setup and are treated as pre-existing here.
+# Set your environment with bundle variables (see README §7):
+#   databricks bundle deploy -p <profile> --var catalog=<your_catalog> --var lakebase_instance=<your_instance>
+# The deploy target host is taken from your CLI profile (databricks auth login).
+
+variables:
+  catalog:
+    description: Existing UC catalog to create the dpdp_* schemas under
+    default: main
+  lakebase_instance:
+    description: Lakebase (Postgres) instance name to attach to the app
+    default: your-lakebase-instance
 
 targets:
   dev:
@@ -11,13 +20,6 @@ targets:
     default: true
     presets:
       name_prefix: ""        # keep exact resource names (app looks jobs up by name)
-    workspace:
-      host: https://fevm-omnigent-mdm.cloud.databricks.com
-
-variables:
-  catalog:
-    description: Existing UC catalog to create the dpdp_* schemas under
-    default: omnigent_mdm_catalog
 
 resources:
   jobs:
@@ -60,6 +62,8 @@ resources:
       parameters:
         - name: principal_id
           default: ""
+        - name: catalog
+          default: ${var.catalog}
 
     dpdp_erasure_pipeline:
       name: dpdp_erasure_pipeline
@@ -72,6 +76,8 @@ resources:
           default: ""
         - name: request_id
           default: ""
+        - name: catalog
+          default: ${var.catalog}
 
   apps:
     dpdp_consent_poc:
@@ -81,6 +87,6 @@ resources:
       resources:
         - name: lakebase
           database:
-            instance_name: mdm-ops
+            instance_name: ${var.lakebase_instance}
             database_name: dpdp
             permission: CAN_CONNECT_AND_CREATE

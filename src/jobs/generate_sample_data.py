@@ -7,7 +7,7 @@
 
 import random
 
-dbutils.widgets.text("catalog", "omnigent_mdm_catalog")
+dbutils.widgets.text("catalog", "main")
 dbutils.widgets.text("num_employees", "8")
 CAT = dbutils.widgets.get("catalog").strip()
 N = int(dbutils.widgets.get("num_employees"))
@@ -20,7 +20,7 @@ DEPTS = ["Engineering", "Sales", "Marketing", "Finance", "People", "Legal", "Ope
 CAMPAIGNS = ["Summer Promo", "Webinar Series", "Product Launch", "Year-End"]
 EVENTS = ["dashboard_view", "query_run", "export_csv", "model_train"]
 BANDS = ["L3", "L4", "L5", "L6"]
-DOMAIN = "databricks.com"
+DOMAIN = "example.com"
 
 random.seed(42)
 combos = [(f, l) for f in FIRST for l in LAST]

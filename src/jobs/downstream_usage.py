@@ -6,9 +6,9 @@
 # Triggered by the app after a consent grant/revoke.
 
 dbutils.widgets.text("principal_id", "")
+dbutils.widgets.text("catalog", "main")
 pid = dbutils.widgets.get("principal_id").strip()
-
-CAT = "omnigent_mdm_catalog"
+CAT = dbutils.widgets.get("catalog").strip()
 DOMAINS = [
     ("marketing_engagement", "marketing_comms"),
     ("product_analytics", "product_analytics"),

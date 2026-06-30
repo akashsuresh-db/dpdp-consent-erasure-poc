@@ -9,7 +9,7 @@
 
 from databricks.sdk import WorkspaceClient
 
-dbutils.widgets.text("catalog", "omnigent_mdm_catalog")
+dbutils.widgets.text("catalog", "main")
 dbutils.widgets.text("app_sp_id", "")
 dbutils.widgets.text("warehouse_id", "")
 CAT = dbutils.widgets.get("catalog").strip()

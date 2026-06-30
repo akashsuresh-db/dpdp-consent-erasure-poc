@@ -4,7 +4,7 @@
 # enforcement table, the downstream_usage_log, the email-masking UDFs, and applies
 # the column masks. Run as a DAB job: `databricks bundle run dpdp_setup`.
 
-dbutils.widgets.text("catalog", "omnigent_mdm_catalog")
+dbutils.widgets.text("catalog", "main")
 CAT = dbutils.widgets.get("catalog").strip()
 print("Using catalog:", CAT)
 

@@ -10,11 +10,11 @@ command:
 
 env:
   - name: UC_CATALOG
-    value: "omnigent_mdm_catalog"
+    value: "<UC_CATALOG>"
   - name: LAKEBASE_INSTANCE
-    value: "mdm-ops"
+    value: "<LAKEBASE_INSTANCE>"
   - name: PGHOST
-    value: "ep-small-silence-d2x7xq7a.database.us-east-1.cloud.databricks.com"
+    value: "<LAKEBASE_HOST>"
   - name: PGDATABASE
     value: "dpdp"
   - name: PGPORT
@@ -22,7 +22,7 @@ env:
   - name: PGSSLMODE
     value: "require"
   - name: WAREHOUSE_ID
-    value: "f80d49755336635e"
+    value: "<SQL_WAREHOUSE_ID>"
   - name: DOWNSTREAM_JOB_NAME
     value: "dpdp_downstream_usage"
   - name: ERASURE_JOB_NAME

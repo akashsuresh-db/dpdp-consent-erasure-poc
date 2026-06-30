@@ -9,8 +9,9 @@ Surfaces the full prototype flow for the Privacy team demo:
   * Right to erasure -> alert + log + approval workflow + downstream deletion
 
 Data planes:
-  * Lakebase (Postgres, instance 'mdm-ops', db 'dpdp')  -> OLTP logs / state
-  * Unity Catalog (omnigent_mdm_catalog.dpdp_*)         -> governed domain tables + masking
+  * Lakebase (Postgres, instance from LAKEBASE_INSTANCE, db 'dpdp')  -> OLTP logs / state
+  * Unity Catalog (<UC_CATALOG>.dpdp_*)                              -> governed domain tables + masking
+All workspace-specific values come from environment variables (see app.yaml).
 """
 import os
 import time
@@ -29,10 +30,10 @@ from databricks.sdk import WorkspaceClient
 # ----------------------------------------------------------------------------
 # Config
 # ----------------------------------------------------------------------------
-CATALOG = os.environ.get("UC_CATALOG", "omnigent_mdm_catalog")
-INSTANCE = os.environ.get("LAKEBASE_INSTANCE", "mdm-ops")
-WAREHOUSE_ID = os.environ.get("WAREHOUSE_ID", "f80d49755336635e")
-PGHOST = os.environ.get("PGHOST", "ep-small-silence-d2x7xq7a.database.us-east-1.cloud.databricks.com")
+CATALOG = os.environ.get("UC_CATALOG", "main")
+INSTANCE = os.environ.get("LAKEBASE_INSTANCE", "")
+WAREHOUSE_ID = os.environ.get("WAREHOUSE_ID", "")
+PGHOST = os.environ.get("PGHOST", "")
 PGDATABASE = os.environ.get("PGDATABASE", "dpdp")
 PGPORT = os.environ.get("PGPORT", "5432")
 PGSSLMODE = os.environ.get("PGSSLMODE", "require")
@@ -40,16 +41,16 @@ DOWNSTREAM_JOB = os.environ.get("DOWNSTREAM_JOB_NAME", "dpdp_downstream_usage")
 ERASURE_JOB = os.environ.get("ERASURE_JOB_NAME", "dpdp_erasure_pipeline")
 
 IS_APP = bool(os.environ.get("DATABRICKS_APP_NAME"))
-PROFILE = os.environ.get("DATABRICKS_PROFILE", "fe-vm-omnigent-mdm")
+PROFILE = os.environ.get("DATABRICKS_PROFILE", "DEFAULT")
 
 w = WorkspaceClient() if IS_APP else WorkspaceClient(profile=PROFILE)
-PGUSER = os.environ.get("PGUSER") or (w.config.client_id if IS_APP else "akash.s@databricks.com")
+PGUSER = os.environ.get("PGUSER") or (w.config.client_id if IS_APP else "you@example.com")
 
 # Privacy/DPO admins who can see the DPO console. Everyone else is a consumer.
 ADMIN_EMAILS = {e.strip().lower() for e in
-                os.environ.get("ADMIN_EMAILS", "akash.s@databricks.com").split(",") if e.strip()}
+                os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
 # Local dev: no SSO header, so impersonate this user
-LOCAL_USER = os.environ.get("LOCAL_USER", "akash.s@databricks.com")
+LOCAL_USER = os.environ.get("LOCAL_USER", "you@example.com")
 
 
 def current_user(request: Request) -> str:
@@ -98,11 +99,11 @@ CONSENT_CATALOG = [
 CODE_TO_PURPOSE = {c["code"]: c for c in CONSENT_CATALOG}
 
 SEED_EMPLOYEES = [
-    ("asha.menon@databricks.com", "Asha Menon", "Engineering"),
-    ("rahul.iyer@databricks.com", "Rahul Iyer", "Sales"),
-    ("priya.nair@databricks.com", "Priya Nair", "Marketing"),
-    ("vikram.rao@databricks.com", "Vikram Rao", "Finance"),
-    ("sara.khan@databricks.com", "Sara Khan", "People"),
+    ("asha.menon@example.com", "Asha Menon", "Engineering"),
+    ("rahul.iyer@example.com", "Rahul Iyer", "Sales"),
+    ("priya.nair@example.com", "Priya Nair", "Marketing"),
+    ("vikram.rao@example.com", "Vikram Rao", "Finance"),
+    ("sara.khan@example.com", "Sara Khan", "People"),
 ]
 
 

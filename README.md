@@ -6,8 +6,8 @@ that choice **immediately governs how their PII is exposed downstream**, and the
 **Right to Erasure** — which flows through a **DPO approval workflow** and then deletes their data from
 every system. Built for a Privacy-team proof-of-value, Deloitte-branded.
 
-> **Live app:** https://dpdp-consent-poc-7474654626151019.aws.databricksapps.com
-> (workspace `fevm-omnigent-mdm`; SSO required) · **Evidence:** [`evidence/EVIDENCE.md`](evidence/EVIDENCE.md)
+> **Live app:** https://<APP_URL>
+> (workspace `<WORKSPACE_NAME>`; SSO required) · **Evidence:** [`evidence/EVIDENCE.md`](evidence/EVIDENCE.md)
 
 ---
 
@@ -59,7 +59,7 @@ Everything is backed by Databricks primitives — no external dependencies — a
   with DPDP-style **mandatory** (necessary processing) and **optional** consents.
 - ☑ **Consent ledger + current state in Lakebase** (Postgres) — every grant/withdraw is logged.
 - ☑ **Consent-driven PII masking** in domain tables via **UC column masks** — email username masked
-  (`a***@databricks.com`), domain kept; payroll stays visible (mandatory processing).
+  (`a***@example.com`), domain kept; payroll stays visible (mandatory processing).
 - ☑ **Consent revocation** re-masks instantly.
 - ☑ **Downstream "data usage" pipeline** that mimics a consumer reading the data and records what it
   actually saw (proof of enforcement).
@@ -84,7 +84,7 @@ Everything is backed by Databricks primitives — no external dependencies — a
               │  alerts, employees         │                        │ read/delete
               └─────────────┬──────────────┘                        ▼
         app mirrors consent │              ┌───────────────────────────────────────────┐
-        state for masking   └────────────▶ │  Unity Catalog (omnigent_mdm_catalog)      │
+        state for masking   └────────────▶ │  Unity Catalog (<UC_CATALOG>)      │
                                            │  dpdp_governance.consent_state  ◀── masks   │
                                            │  dpdp_governance.downstream_usage_log       │
                                            │  dpdp_domains.{marketing_engagement,        │
@@ -98,7 +98,7 @@ Everything is backed by Databricks primitives — no external dependencies — a
 | Plane | Databricks primitive | Role |
 |---|---|---|
 | UI | **Databricks App** (FastAPI + static JS) | consent page + DPO console; identity via `X-Forwarded-Email` |
-| OLTP / logs | **Lakebase** (Postgres, `mdm-ops` / db `dpdp`) | consent & erasure logs, current state, alerts, employees |
+| OLTP / logs | **Lakebase** (Postgres, `<LAKEBASE_INSTANCE>` / db `dpdp`) | consent & erasure logs, current state, alerts, employees |
 | Governance / enforcement | **Unity Catalog** | domain tables, `consent_state`, **column-mask UDFs**, audit |
 | Orchestration | **Workflows (Jobs)** | downstream-usage + erasure pipelines |
 | Packaging | **Asset Bundle (DAB)** | one-command deploy of all of the above |
@@ -118,6 +118,10 @@ Two roles interact with the system:
   approval workflow). Configured via `ADMIN_EMAILS`.
 
 Everything between them — the ledgers, masking and pipelines — is automated on Databricks.
+
+> **Note on screenshots:** images below were captured in a Databricks reference environment; any
+> workspace/catalog names or email addresses shown are **synthetic demo data** and will be your own
+> values when you reproduce the prototype.
 
 ### 5.1 Consent management workflow
 
@@ -211,19 +215,19 @@ flowchart TD
 ### 5.3 The same Delta table — before consent → after consent → after erasure
 
 This is the heart of the prototype: **one principal's row in one Delta table**
-(`omnigent_mdm_catalog.dpdp_domains.marketing_engagement`), queried in the **Databricks SQL Editor** at
+(`<UC_CATALOG>.dpdp_domains.marketing_engagement`), queried in the **Databricks SQL Editor** at
 three points in the lifecycle. The query never changes — only the consent state does.
 
 **① Before consent — PII is masked**
 
 ![Delta before consent — masked](evidence/db_02_delta_before_consent_masked.png)
-*`neha.gupta@databricks.com`'s email is returned as `n***@databricks.com`. The UC column mask hides the
+*`neha.gupta@example.com`'s email is returned as `n***@example.com`. The UC column mask hides the
 username because there is no `granted` consent for the marketing purpose.*
 
 **② After granting consent — PII is revealed**
 
 ![Delta after consent — visible](evidence/db_03_delta_after_consent_visible.png)
-*The exact same query now returns the full email `neha.gupta@databricks.com` — the mask reveals it the
+*The exact same query now returns the full email `neha.gupta@example.com` — the mask reveals it the
 instant consent is granted, with no change to the data or the query.*
 
 **③ After Right to Erasure — the row is gone**
@@ -242,7 +246,7 @@ The consent and erasure actions are carried out by real Databricks Jobs, visible
 
 ![Erasure pipeline run](evidence/db_04_erasure_pipeline_run.png)
 *The Right-to-Erasure pipeline run: **Succeeded**, output `total_rows_deleted: 3` (deleted from
-marketing, analytics and payroll) — triggered with `principal_id = neha.gupta@databricks.com`.*
+marketing, analytics and payroll) — triggered with `principal_id = neha.gupta@example.com`.*
 
 ![Downstream usage pipeline run](evidence/db_06_downstream_pipeline_run.png)
 *The Downstream Usage pipeline run that records what a consumer sees after a consent change.*
@@ -265,9 +269,9 @@ marketing, analytics and payroll) — triggered with `principal_id = neha.gupta@
 The whole prototype is a Databricks Asset Bundle. From a clean workspace:
 
 ### Prerequisites
-- An **FEVM serverless** Databricks workspace and the **Databricks CLI** (`databricks auth login --host <ws> --profile <p>`).
-- An existing **UC catalog** you can create schemas in (default `omnigent_mdm_catalog`; set `--var catalog=<yours>`).
-- A **Lakebase** instance (default `mdm-ops`) and a **SQL warehouse**.
+- A **serverless-enabled** Databricks workspace and the **Databricks CLI** (`databricks auth login --host <WORKSPACE_HOST> --profile <DATABRICKS_PROFILE>`).
+- An existing **UC catalog** you can create schemas in (default `<UC_CATALOG>`; set `--var catalog=<yours>`).
+- A **Lakebase** instance (default `<LAKEBASE_INSTANCE>`) and a **SQL warehouse**.
 - `psql` (only for the one-time Lakebase database creation below).
 
 ### Step 0 — point the bundle at your environment
@@ -277,7 +281,7 @@ Edit two files:
 
 ### Step 1 — create the Lakebase database (one-time)
 ```bash
-PROFILE=<your-profile>; INSTANCE=mdm-ops
+PROFILE=<your-profile>; INSTANCE=<LAKEBASE_INSTANCE>
 HOST=$(databricks database get-database-instance $INSTANCE -p $PROFILE -o json | jq -r .read_write_dns)
 TOKEN=$(databricks database generate-database-credential -p $PROFILE -o json \
         --json "{\"instance_names\":[\"$INSTANCE\"]}" | jq -r .token)
@@ -326,7 +330,7 @@ Erasure** and approve it. To reset the demo, re-run `dpdp_generate_sample_data`.
 ## 8. Sample data generation
 
 `dpdp_generate_sample_data` (notebook `src/jobs/generate_sample_data.py`) is a small **data-generation
-pipeline**: it builds N synthetic employees (Indian first/last-name combinations → `name@databricks.com`),
+pipeline**: it builds N synthetic employees (Indian first/last-name combinations → `name@example.com`),
 clears and repopulates the three domain tables with randomised campaign/event/payroll attributes, and
 resets consent state so **everyone starts fully masked** (no optional consent) — the natural demo start.
 
@@ -360,20 +364,21 @@ dpdp-consent-poc/
 │       ├── downstream_usage.py      # mimics a downstream consumer (records masked/visible)
 │       └── erasure_pipeline.py      # deletes a principal from all domain tables
 ├── evidence/                      # annotated screenshots + EVIDENCE.md + pipeline run report
-├── sqlrun.sh / sqlfile.sh         # helpers to run SQL via the Statement Execution API
 └── README.md
 ```
 
 ## 10. Configuration reference
 
-| Setting | Where | Default |
+All workspace-specific values are placeholders you replace with your own.
+
+| Setting | Where | Value to set |
 |---|---|---|
-| UC catalog | `databricks.yml` var `catalog`; `app.yaml` `UC_CATALOG` | `omnigent_mdm_catalog` |
-| Lakebase instance | `app.yaml` `LAKEBASE_INSTANCE` | `mdm-ops` |
-| Lakebase endpoint host | `app.yaml` `PGHOST` | (mdm-ops endpoint) |
+| UC catalog | `databricks.yml` var `catalog`; `app.yaml` `UC_CATALOG` | `<UC_CATALOG>` |
+| Lakebase instance | `app.yaml` `LAKEBASE_INSTANCE` | `<LAKEBASE_INSTANCE>` |
+| Lakebase endpoint host | `app.yaml` `PGHOST` | (<LAKEBASE_INSTANCE> endpoint) |
 | Lakebase database | `app.yaml` `PGDATABASE` | `dpdp` |
-| SQL warehouse | `app.yaml` `WAREHOUSE_ID`; grant job param | `f80d49755336635e` |
-| Admin/DPO emails | `app.yaml` `ADMIN_EMAILS` | `akash.s@databricks.com` |
+| SQL warehouse | `app.yaml` `WAREHOUSE_ID`; grant job param | `<SQL_WAREHOUSE_ID>` |
+| Admin/DPO emails | `app.yaml` `ADMIN_EMAILS` | `<ADMIN_EMAIL>` |
 | Pipeline job names | `app.yaml` `DOWNSTREAM_JOB_NAME` / `ERASURE_JOB_NAME` | `dpdp_downstream_usage` / `dpdp_erasure_pipeline` |
 
 ## 11. Prototype scope & simplifications

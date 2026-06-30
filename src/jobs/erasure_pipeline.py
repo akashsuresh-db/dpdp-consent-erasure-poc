@@ -8,11 +8,12 @@ import json
 
 dbutils.widgets.text("principal_id", "")
 dbutils.widgets.text("request_id", "")
+dbutils.widgets.text("catalog", "main")
 pid = dbutils.widgets.get("principal_id").strip()
 req = dbutils.widgets.get("request_id").strip()
+CAT = dbutils.widgets.get("catalog").strip()
 assert pid, "principal_id is required"
 
-CAT = "omnigent_mdm_catalog"
 DOMAIN_TABLES = [
     "dpdp_domains.marketing_engagement",
     "dpdp_domains.product_analytics",
