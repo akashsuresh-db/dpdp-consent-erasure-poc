@@ -13,8 +13,8 @@ env:
     value: "<UC_CATALOG>"
   - name: LAKEBASE_INSTANCE
     value: "<LAKEBASE_INSTANCE>"
-  - name: PGHOST
-    value: "<LAKEBASE_HOST>"
+  # PGHOST is auto-injected by the app's Lakebase `database` resource (and resolved from
+  # LAKEBASE_INSTANCE at startup as a fallback) — no hard-coded endpoint needed.
   - name: PGDATABASE
     value: "dpdp"
   - name: PGPORT

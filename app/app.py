@@ -127,6 +127,17 @@ class OAuthConnection(psycopg.Connection):
         return super().connect(conninfo, **kwargs)
 
 
+# Resolve the Lakebase endpoint host from the instance name when it isn't supplied.
+# (The DAB's `database` app-resource injects PGHOST automatically; this fallback also
+#  works for any bundle-created instance whose host isn't hard-coded anywhere.)
+if not PGHOST and INSTANCE:
+    try:
+        PGHOST = w.api_client.do("GET", f"/api/2.0/database/instances/{INSTANCE}").get("read_write_dns", "")
+        print("Resolved Lakebase host from instance:", PGHOST)
+    except Exception as e:
+        print("WARN could not resolve Lakebase host from instance:", e)
+
+
 pool = ConnectionPool(
     conninfo=f"dbname={PGDATABASE} user={PGUSER} host={PGHOST} port={PGPORT} sslmode={PGSSLMODE}",
     connection_class=OAuthConnection,
