@@ -16,7 +16,7 @@ every system. Built for a Privacy-team proof-of-value, Deloitte-branded.
 2. [Solution](#2-solution)
 3. [What the prototype can do](#3-what-the-prototype-can-do)
 4. [Architecture](#4-architecture)
-5. [What happens when you click](#5-what-happens-when-you-click)
+5. [Process flows (consent & erasure)](#5-process-flows-consent--erasure)
 6. [Data model](#6-data-model)
 7. [Reproduce it from scratch (DABs)](#7-reproduce-it-from-scratch-dabs)
 8. [Sample data generation](#8-sample-data-generation)
@@ -108,22 +108,108 @@ as a **UC column mask**. The UDF reveals the email only if `consent_state` holds
 `(principal, purpose)`, else it masks the username. Because it's a column mask, the rule applies to
 **every** reader (SQL editor, AI/BI, notebooks, jobs) automatically — including the table owner.
 
-## 5. What happens when you click
+## 5. Process flows (consent & erasure)
 
-**My Consent (employee)**
-- **Toggle an optional consent + “Save my choices”** → the app (a) appends a row to Lakebase `consent_log`,
-  (b) upserts Lakebase `consent_state`, (c) mirrors the masking-relevant purposes into UC `consent_state`,
-  (d) triggers the **downstream-usage** Workflow. The employee just sees *“✓ saved and applied.”*
-- **“Request erasure of my data”** → opens a **modal** explaining the effect (delete from every domain,
-  logged, DPO alerted, irreversible). **“Yes, erase my data”** → creates a `PENDING` `erasure_request`,
-  writes an `ERASURE_INVOKED` log, and raises a **HIGH alert** for the DPO.
+Two roles interact with the system:
 
-**DPO Console (admin only)**
-- **Consent Enforcement Monitor** → reads UC `downstream_usage_log`: per employee/domain, the email a
-  consumer saw, flagged **VISIBLE** or **MASKED**.
-- **“Approve & erase”** on a request → marks `APPROVED`, triggers the **erasure** Workflow (deletes the
-  principal from all three domain tables + clears their consent/usage rows), waits for it, then marks the
-  request `COMPLETED`, writes `ERASURE_APPROVED` + `ERASURE_COMPLETED` logs and acknowledges the alert.
+- **👤 Data Principal** — the internal employee whose personal data is processed. Sees only the
+  **My Consent** page (their own consent choices + a Right-to-Erasure box).
+- **🛡️ Data Fiduciary** — the **DPO / admin**. Sees the **DPO Console** (enforcement monitor, alerts,
+  approval workflow). Configured via `ADMIN_EMAILS`.
+
+Everything between them — the ledgers, masking and pipelines — is automated on Databricks.
+
+### 5.1 Consent management workflow
+
+```mermaid
+flowchart TD
+  subgraph P["👤 Data Principal (Employee)"]
+    A1[Log in via SSO] --> A2[Open 'My Consent']
+    A2 --> A3[Toggle optional consents<br/>mandatory are locked]
+    A3 --> A4[Save my choices]
+  end
+  subgraph DB["⚙️ Databricks — automated, behind the scenes"]
+    B1[Append event to consent_log<br/>Lakebase] --> B2[Upsert consent_state<br/>Lakebase + Unity Catalog]
+    B2 --> B3[Trigger Downstream Usage pipeline]
+    B3 --> B4[UC column masks enforce<br/>at query time for every consumer]
+  end
+  subgraph F["🛡️ Data Fiduciary (DPO / Admin)"]
+    C1[Open DPO Console] --> C2[Enforcement Monitor:<br/>email VISIBLE where consented,<br/>MASKED where not]
+  end
+  A4 --> B1
+  B4 --> C2
+```
+
+**Data Principal's view** — choose consents, save (the consumer never sees any backend operation):
+
+![Consent page](evidence/01_consent_page.png)
+*The My Consent page: required processing (locked) and optional consents. Two purposes are tagged “Affects your data visibility”.*
+
+![Consent saved](evidence/02_consent_saved.png)
+*After toggling Marketing on and saving — “✓ Your privacy choices have been saved and applied.”*
+
+**Data Fiduciary's view** — the same choices, enforced and visible in the DPO Console:
+
+![DPO enforcement monitor](evidence/05_dpo_console.png)
+*Consent Enforcement Monitor: each employee's email is **VISIBLE** in domains they consented to and **MASKED** where they declined (payroll is mandatory, always visible).*
+
+| Step | Actor | Action / result |
+|---|---|---|
+| 1 | Data Principal | Logs in (SSO) → identity drives the page (no user picker) |
+| 2 | Data Principal | Toggles optional consents, clicks **Save my choices** |
+| 3 | Databricks | Appends to `consent_log`, upserts `consent_state` (Lakebase + UC), triggers the downstream pipeline |
+| 4 | Databricks | UC column masks now reveal/mask the email per purpose — for **every** query, no app change |
+| 5 | Data Fiduciary | Opens **DPO Console → Enforcement Monitor** and sees the masked/visible result |
+
+### 5.2 Right to Erasure workflow (DPDP §12)
+
+```mermaid
+flowchart TD
+  subgraph P["👤 Data Principal (Employee)"]
+    A1[Click 'Request erasure of my data'] --> A2[Read modal:<br/>what erasure does]
+    A2 --> A3[Confirm 'Yes, erase my data']
+  end
+  subgraph DB1["⚙️ Databricks — automated"]
+    B1[Create erasure_request = PENDING] --> B2[Log ERASURE_INVOKED<br/>+ raise HIGH alert for DPO]
+  end
+  subgraph F["🛡️ Data Fiduciary (DPO / Admin)"]
+    C1[See alert + PENDING request] --> C2[Approve & erase]
+  end
+  subgraph DB2["⚙️ Erasure pipeline — automated"]
+    E1[Delete principal from<br/>ALL domain tables] --> E2[Clear consent + usage rows]
+    E2 --> E3[Mark COMPLETED<br/>+ write immutable audit]
+  end
+  A3 --> B1
+  B2 --> C1
+  C2 --> E1
+```
+
+**Data Principal's view** — request erasure with an explicit confirmation:
+
+![Erasure modal](evidence/03_erasure_modal.png)
+*The confirmation modal explains exactly what happens before anything is deleted.*
+
+![Erasure requested](evidence/04_erasure_requested.png)
+*“✓ Request #N submitted. Your Data Protection Officer has been notified for approval.”*
+
+**Data Fiduciary's view** — review the alert, approve, and the pipeline deletes downstream:
+
+![DPO approval](evidence/06_erasure_pipeline_running.png)
+*DPO Console: the HIGH erasure alert and the PENDING request. Clicking **Approve & erase** triggers the pipeline (“Erasing…”).*
+
+![Erasure completed](evidence/07_erasure_completed.png)
+*After the pipeline finishes: request is **COMPLETED** and the employee has disappeared from the enforcement monitor — deleted from every domain table.*
+
+| Step | Actor | Action / result |
+|---|---|---|
+| 1 | Data Principal | Clicks **Request erasure**, reads the modal, confirms |
+| 2 | Databricks | Creates `PENDING` `erasure_request`, logs `ERASURE_INVOKED`, raises a **HIGH** alert |
+| 3 | Data Fiduciary | Sees the alert + request in the DPO Console, clicks **Approve & erase** |
+| 4 | Databricks | Erasure pipeline deletes the principal from all domain tables + clears consent/usage |
+| 5 | Databricks | Marks request `COMPLETED`, writes `ERASURE_APPROVED` + `ERASURE_COMPLETED` audit, acknowledges the alert |
+
+> See [`evidence/EVIDENCE.md`](evidence/EVIDENCE.md) for the full annotated screenshot set and the real
+> Databricks pipeline-run records.
 
 ## 6. Data model
 
