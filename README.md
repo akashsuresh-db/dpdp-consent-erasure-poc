@@ -4,6 +4,10 @@ A Databricks-native baseline showing the DPDP Act consent lifecycle: **consent c
 consent-driven downstream PII masking → revocation → right-to-erasure with an approval workflow →
 downstream deletion** — no external dependencies.
 
+## Evidence
+See [`evidence/EVIDENCE.md`](evidence/EVIDENCE.md) for annotated screenshots of the full flow
+(consent → masking → erasure approval → downstream deletion) and the real Databricks pipeline runs.
+
 ## Live app
 **URL:** https://dpdp-consent-poc-7474654626151019.aws.databricksapps.com
 (Workspace `fe-vm-omnigent-mdm`, FEVM. SSO required.)
