@@ -34,7 +34,8 @@ CATALOG = os.environ.get("UC_CATALOG", "main")
 INSTANCE = os.environ.get("LAKEBASE_INSTANCE", "")
 WAREHOUSE_ID = os.environ.get("WAREHOUSE_ID", "")
 PGHOST = os.environ.get("PGHOST", "")
-PGDATABASE = os.environ.get("PGDATABASE", "dpdp")
+PGDATABASE = os.environ.get("PGDATABASE", "databricks_postgres")
+PGSCHEMA = os.environ.get("PGSCHEMA", "dpdp")
 PGPORT = os.environ.get("PGPORT", "5432")
 PGSSLMODE = os.environ.get("PGSSLMODE", "require")
 DOWNSTREAM_JOB = os.environ.get("DOWNSTREAM_JOB_NAME", "dpdp_downstream_usage")
@@ -124,6 +125,7 @@ class OAuthConnection(psycopg.Connection):
     @classmethod
     def connect(cls, conninfo="", **kwargs):
         kwargs["password"] = get_db_token()
+        kwargs["options"] = f"-c search_path={PGSCHEMA},public"
         return super().connect(conninfo, **kwargs)
 
 
@@ -175,6 +177,7 @@ def ensure_lakebase_schema():
     if os.path.exists(ddl):
         with pool.connection() as conn:
             with conn.cursor() as cur:
+                cur.execute(f"CREATE SCHEMA IF NOT EXISTS {PGSCHEMA}")
                 cur.execute(open(ddl).read())
             conn.commit()
     # seed employees

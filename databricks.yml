@@ -35,16 +35,6 @@ resources:
       capacity: ${var.lakebase_capacity}
 
   jobs:
-    dpdp_lakebase_init:
-      name: dpdp_lakebase_init
-      tasks:
-        - task_key: lakebase_init
-          notebook_task:
-            notebook_path: ./src/setup/lakebase_init.py
-            base_parameters:
-              lakebase_instance: ${var.lakebase_instance}
-              database_name: dpdp
-
     dpdp_setup:
       name: dpdp_setup
       tasks:
@@ -113,5 +103,5 @@ resources:
         - name: lakebase
           database:
             instance_name: ${var.lakebase_instance}
-            database_name: dpdp
+            database_name: databricks_postgres   # always present; app owns a 'dpdp' schema inside it
             permission: CAN_CONNECT_AND_CREATE

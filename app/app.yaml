@@ -16,7 +16,7 @@ env:
   # PGHOST is auto-injected by the app's Lakebase `database` resource (and resolved from
   # LAKEBASE_INSTANCE at startup as a fallback) — no hard-coded endpoint needed.
   - name: PGDATABASE
-    value: "dpdp"
+    value: "databricks_postgres"   # app creates/owns a dedicated 'dpdp' schema here (PGSCHEMA)
   - name: PGPORT
     value: "5432"
   - name: PGSSLMODE

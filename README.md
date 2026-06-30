@@ -282,8 +282,9 @@ or edit the `default:`):
 | `warehouse_id` | `dpdp_grant_app_sp` (warehouse `CAN_USE` grant) | `--var warehouse_id=abc123def456` |
 
 > The **deploy target host is taken from your CLI profile** (`databricks auth login --host … --profile …`),
-> so there's no workspace URL to edit in the repo. **The Lakebase instance, its `dpdp` database, the UC
-> objects, sample data and grants are all created by the bundle** — no manual resource creation.
+> so there's no workspace URL to edit in the repo. **The Lakebase instance, the UC objects, sample data and
+> grants are all created by the bundle** — no manual resource creation. The app creates and owns its own
+> `dpdp` schema (tables) inside the instance's default `databricks_postgres` database on first start.
 
 **B. App runtime env** (`app/app.yaml` `env:` — edit these placeholders once to your values):
 
@@ -320,7 +321,6 @@ databricks bundle deploy -p <DATABRICKS_PROFILE> \
 
 ### Step 2 — initialise Lakebase + UC objects + sample data (all via bundle jobs)
 ```bash
-databricks bundle run dpdp_lakebase_init        -p <DATABRICKS_PROFILE> --var lakebase_instance=<your_instance>
 databricks bundle run dpdp_setup                -p <DATABRICKS_PROFILE> --var catalog=<your_catalog>
 databricks bundle run dpdp_generate_sample_data -p <DATABRICKS_PROFILE> --var catalog=<your_catalog>
 ```
