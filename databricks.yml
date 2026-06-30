@@ -13,6 +13,9 @@ variables:
   lakebase_instance:
     description: Lakebase (Postgres) instance name to attach to the app
     default: your-lakebase-instance
+  warehouse_id:
+    description: SQL warehouse ID used by the grant job to set CAN_USE for the app SP
+    default: ""
 
 targets:
   dev:
@@ -50,8 +53,8 @@ resources:
             notebook_path: ./src/setup/grant_app_sp.py
             base_parameters:
               catalog: ${var.catalog}
-              app_sp_id: ""
-              warehouse_id: ""
+              warehouse_id: ${var.warehouse_id}
+              app_sp_id: ""        # pass at run time: --params app_sp_id=<client-id>
 
     dpdp_downstream_usage:
       name: dpdp_downstream_usage
