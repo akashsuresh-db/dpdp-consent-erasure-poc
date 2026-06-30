@@ -31,3 +31,22 @@ metadata. Every run shown completed with `result_state = SUCCESS`.
 > (the deployed Databricks App requires interactive SSO that can't be scripted headlessly). The
 > Databricks **job runs are the real production runs** triggered through the app on
 > `fevm-omnigent-mdm`, linked in screenshot 8.
+
+---
+
+## Databricks-native evidence (real Databricks UI)
+
+The headline of the prototype — **a principal's row in one Delta table across the consent lifecycle**,
+captured live in the Databricks **SQL Editor** and **Jobs** UI on `fevm-omnigent-mdm`.
+
+| File | What it proves |
+|---|---|
+| `db_01_pipelines.png` | **Jobs & Pipelines** list — all five `dpdp_*` Workflows with recent successful runs. |
+| `db_02_delta_before_consent_masked.png` | SQL Editor: `marketing_engagement` for `neha.gupta@databricks.com` → email **`n***@databricks.com` (MASKED)** because no consent. |
+| `db_03_delta_after_consent_visible.png` | Same query after granting marketing consent → email **`neha.gupta@databricks.com` (VISIBLE)**. UC column mask reveals it instantly. |
+| `db_04_erasure_pipeline_run.png` | The **Right-to-Erasure pipeline run** — Succeeded, output `total_rows_deleted: 3`, `principal_id = neha.gupta@databricks.com`. |
+| `db_05_delta_after_erasure_gone.png` | Same query after erasure → **“No rows returned”** — the row is physically deleted from the Delta table. |
+| `db_06_downstream_pipeline_run.png` | The **Downstream Usage pipeline run** that records what a consumer sees after a consent change. |
+
+**The lifecycle on one Delta table:** `db_02` (masked) → `db_03` (visible) → `db_05` (erased), with the
+pipelines that drive it in `db_01`, `db_04`, `db_06`. All captured in the authenticated Databricks UI.

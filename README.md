@@ -208,8 +208,47 @@ flowchart TD
 | 4 | Databricks | Erasure pipeline deletes the principal from all domain tables + clears consent/usage |
 | 5 | Databricks | Marks request `COMPLETED`, writes `ERASURE_APPROVED` + `ERASURE_COMPLETED` audit, acknowledges the alert |
 
-> See [`evidence/EVIDENCE.md`](evidence/EVIDENCE.md) for the full annotated screenshot set and the real
-> Databricks pipeline-run records.
+### 5.3 The same Delta table — before consent → after consent → after erasure
+
+This is the heart of the prototype: **one principal's row in one Delta table**
+(`omnigent_mdm_catalog.dpdp_domains.marketing_engagement`), queried in the **Databricks SQL Editor** at
+three points in the lifecycle. The query never changes — only the consent state does.
+
+**① Before consent — PII is masked**
+
+![Delta before consent — masked](evidence/db_02_delta_before_consent_masked.png)
+*`neha.gupta@databricks.com`'s email is returned as `n***@databricks.com`. The UC column mask hides the
+username because there is no `granted` consent for the marketing purpose.*
+
+**② After granting consent — PII is revealed**
+
+![Delta after consent — visible](evidence/db_03_delta_after_consent_visible.png)
+*The exact same query now returns the full email `neha.gupta@databricks.com` — the mask reveals it the
+instant consent is granted, with no change to the data or the query.*
+
+**③ After Right to Erasure — the row is gone**
+
+![Delta after erasure — no rows](evidence/db_05_delta_after_erasure_gone.png)
+*Once the erasure pipeline runs, the principal's record is **physically deleted** from the Delta table —
+the query returns **“No rows returned.”***
+
+### 5.4 The Databricks pipelines (Workflows)
+
+The consent and erasure actions are carried out by real Databricks Jobs, visible in **Jobs & Pipelines**:
+
+![DPDP pipelines](evidence/db_01_pipelines.png)
+*`dpdp_setup`, `dpdp_generate_sample_data`, `dpdp_downstream_usage`, `dpdp_erasure_pipeline`,
+`dpdp_grant_app_sp` — the full bundle, with recent successful runs.*
+
+![Erasure pipeline run](evidence/db_04_erasure_pipeline_run.png)
+*The Right-to-Erasure pipeline run: **Succeeded**, output `total_rows_deleted: 3` (deleted from
+marketing, analytics and payroll) — triggered with `principal_id = neha.gupta@databricks.com`.*
+
+![Downstream usage pipeline run](evidence/db_06_downstream_pipeline_run.png)
+*The Downstream Usage pipeline run that records what a consumer sees after a consent change.*
+
+> See [`evidence/EVIDENCE.md`](evidence/EVIDENCE.md) for the full annotated screenshot set (app UI + the
+> Databricks-native captures above) and the raw pipeline-run records.
 
 ## 6. Data model
 
