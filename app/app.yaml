@@ -27,3 +27,5 @@ env:
     value: "dpdp_downstream_usage"
   - name: ERASURE_JOB_NAME
     value: "dpdp_erasure_pipeline"
+  - name: ADMIN_EMAILS                # comma-separated DPO/admin emails (see DPO Console)
+    value: "<ADMIN_EMAIL>"
