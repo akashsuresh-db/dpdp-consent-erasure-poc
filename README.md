@@ -291,10 +291,13 @@ or edit the `default:`):
 | Env var | Meaning |
 |---|---|
 | `UC_CATALOG` | same catalog as the `catalog` bundle var |
-| `LAKEBASE_INSTANCE` | your Lakebase instance name |
-| `PGHOST` | your Lakebase endpoint host (`…database.<region>.cloud.databricks.com`) |
+| `LAKEBASE_INSTANCE` | your Lakebase instance name (same as the bundle var) |
 | `WAREHOUSE_ID` | SQL warehouse the app queries UC through |
 | `ADMIN_EMAILS` | comma-separated emails that get the **DPO Console** (everyone else = consumer) |
+
+> `PGHOST` / `PGUSER` / `PGPORT` are **auto-injected** by the app's Lakebase `database` resource (and the
+> app also resolves the host from `LAKEBASE_INSTANCE` as a fallback) — no endpoint to hard-code. Tables
+> live in a `dpdp` schema the app creates inside the default `databricks_postgres` database.
 
 **C. Runtime job parameter** (passed when you run the grant job, not stored in the repo):
 
@@ -318,6 +321,9 @@ Either edit the `default:`s in `databricks.yml` and the `env:` placeholders in `
 databricks bundle deploy -p <DATABRICKS_PROFILE> \
   --var catalog=<your_catalog> --var lakebase_instance=<your_instance> --var warehouse_id=<your_warehouse_id>
 ```
+> **First run:** creating a brand-new Lakebase instance takes ~1–2 min. If the deploy errors with
+> *"Database instance … does not exist / not available"* (the app attaching before the instance finishes
+> provisioning), just **re-run the same `bundle deploy`** once the instance is `AVAILABLE` — it's idempotent.
 
 ### Step 2 — initialise Lakebase + UC objects + sample data (all via bundle jobs)
 ```bash

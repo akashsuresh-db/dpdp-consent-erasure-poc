@@ -50,9 +50,11 @@ resources:
         - task_key: generate
           notebook_task:
             notebook_path: ./src/jobs/generate_sample_data.py
-            base_parameters:
-              catalog: ${var.catalog}
-              num_employees: "8"
+      parameters:                  # job-level so you can override at run time
+        - name: catalog
+          default: ${var.catalog}
+        - name: num_employees
+          default: "8"
 
     dpdp_grant_app_sp:
       name: dpdp_grant_app_sp
