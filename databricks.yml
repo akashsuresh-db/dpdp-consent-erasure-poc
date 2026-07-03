@@ -20,6 +20,9 @@ variables:
   warehouse_id:
     description: SQL warehouse ID used by the grant job to set CAN_USE for the app SP
     default: ""
+  existing_cluster_id:
+    description: All-purpose (classic) cluster ID to run the job notebooks on; leave empty to use serverless
+    default: ""
 
 targets:
   dev:
@@ -39,6 +42,7 @@ resources:
       name: dpdp_setup
       tasks:
         - task_key: setup_uc
+          existing_cluster_id: ${var.existing_cluster_id}
           notebook_task:
             notebook_path: ./src/setup/setup_uc.py
             base_parameters:
@@ -48,6 +52,7 @@ resources:
       name: dpdp_generate_sample_data
       tasks:
         - task_key: generate
+          existing_cluster_id: ${var.existing_cluster_id}
           notebook_task:
             notebook_path: ./src/jobs/generate_sample_data.py
       parameters:                  # job-level so you can override at run time
@@ -60,6 +65,7 @@ resources:
       name: dpdp_grant_app_sp
       tasks:
         - task_key: grant
+          existing_cluster_id: ${var.existing_cluster_id}
           notebook_task:
             notebook_path: ./src/setup/grant_app_sp.py
       parameters:                  # job-level params so you can override at run time
@@ -74,6 +80,7 @@ resources:
       name: dpdp_downstream_usage
       tasks:
         - task_key: downstream_usage
+          existing_cluster_id: ${var.existing_cluster_id}
           notebook_task:
             notebook_path: ./src/jobs/downstream_usage.py
       parameters:
@@ -86,6 +93,7 @@ resources:
       name: dpdp_erasure_pipeline
       tasks:
         - task_key: erasure
+          existing_cluster_id: ${var.existing_cluster_id}
           notebook_task:
             notebook_path: ./src/jobs/erasure_pipeline.py
       parameters:
